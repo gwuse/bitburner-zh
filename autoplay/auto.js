@@ -78,6 +78,18 @@ export async function main(ns) {
       if (tick > 0) news = `刚拿下 ${host}`;
     }
 
+    // 重新载入页面后，上次的任务会从头再跑一遍；先认领它们，免得重复派活。
+    if (tick === 0) {
+      for (const host of rooted) {
+        for (const { filename, threads, args } of ns.ps(host)) {
+          const kind = Object.keys(workers).find((key) => workers[key][0] === filename);
+          if (!kind) continue;
+          const target = String(args[0]);
+          jobs.push({ target, kind, threads, end: now + ns.getHackTime(target) * workers[kind][2] + 200 });
+        }
+      }
+    }
+
     const capacity = rooted.reduce((sum, host) => sum + Math.floor(ns.getServerMaxRam(host) / 1.75), 0);
     const targets = rooted
       .filter((host) => ns.getServerMaxMoney(host) > 0 && ns.getServerRequiredHackingLevel(host) <= level)
