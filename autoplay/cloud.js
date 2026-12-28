@@ -4,10 +4,13 @@
  * @param {NS} ns
  */
 export async function main(ns) {
-  const reserve = Number(ns.args[0] ?? 0);
+  const floorReserve = Number(ns.args[0] ?? 0);
+  // 下一个要买的破解程序：攒够它之前不动这笔钱，否则永远攒不出来
+  const goals = [["relaySMTP.exe", 5e6], ["HTTPWorm.exe", 3e7]];
   const minRam = 16;
   while (true) {
-    const money = ns.getServerMoneyAvailable("home") - reserve;
+    const goal = goals.find(([file]) => !ns.fileExists(file, "home"));
+    const money = ns.getServerMoneyAvailable("home") - Math.max(floorReserve, goal ? goal[1] : 0);
     const names = ns.cloud.getServerNames();
     if (names.length < ns.cloud.getServerLimit()) {
       let ram = minRam;

@@ -86,7 +86,7 @@ export async function main(ns) {
 
     // 钱够了就派云服务器采购员，它自己要占 6 GB 左右。
     if (!cloudHost && ns.getServerMoneyAvailable("home") > 5e6) {
-      const host = rooted.find((h) => h !== "home" && ns.getServerMaxRam(h) - ns.getServerUsedRam(h) >= 6.5);
+      const host = rooted.find((h) => h !== "home" && ns.getServerMaxRam(h) - ns.getServerUsedRam(h) >= 7);
       if (host && ns.exec("cloud.js", host, 1, 2e6)) cloudHost = host;
     }
     const message = ns.port.read(1);
