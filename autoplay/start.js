@@ -6,7 +6,7 @@
  */
 export async function main(ns) {
   const base = String(ns.args[0] ?? "https://gwuse.github.io/bitburner-zh/autoplay/");
-  for (const file of ["hack.js", "grow.js", "weaken.js", "cloud.js", "say.js", "auto.js"]) {
+  for (const file of ["hack.js", "grow.js", "weaken.js", "cloud.js", "say.js", "find.js", "auto.js"]) {
     if (!(await ns.wget(`${base}${file}?t=${Date.now()}`, file))) {
       ns.tprint(`ERROR 下载 ${file} 失败`);
       return;
