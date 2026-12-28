@@ -1,8 +1,8 @@
 /**
- * 总控：拿下所有能拿下的服务器，把它们的内存凑在一起，削弱、补钱、偷钱；同时把想法写到解说面板。
+ * 总控：拿下所有能拿下的服务器，把它们的内存凑在一起偷钱；同时把想法写到解说面板。
  *
  * 开局 home 只有 8 GB，所以这里不用昂贵的分析函数，公式直接自己算（来自游戏源码 src/Hacking.ts）。
- * 注意：游戏按标识符的名字计算内存，变量不能叫 hack、grow、run 之类。
+ * 注意：游戏按标识符的名字计算内存，变量不能叫 hack、grow、share 之类。
  * @param {NS} ns
  */
 export async function main(ns) {
@@ -38,6 +38,33 @@ export async function main(ns) {
     return ns.nuke(host);
   };
 
+  /**
+   * 每个目标有两种打法，按每秒收入选：
+   *   抢：不管安全和余额，直接偷它现有的存款。开局线程少，养不起服务器，只能这样。
+   *   养：把它维持在低安全、高余额，每轮只偷走能补回来的那部分。线程多了以后收入稳定得多。
+   */
+  const evaluate = (host, level, capacity) => {
+    const need = ns.getServerRequiredHackingLevel(host);
+    const floor = ns.getServerMinSecurityLevel(host);
+    const max = ns.getServerMaxMoney(host);
+    const security = ns.getServerSecurityLevel(host);
+    const money = Math.max(1, ns.getServerMoneyAvailable(host));
+    const seconds = (difficulty) => (5 * (2.5 * need * difficulty + 500)) / (level + 50);
+    const chance = (difficulty) => Math.max(0, 1 - need / (1.75 * level)) * (1 - difficulty / 100);
+    // 每个线程能偷走的比例
+    const portion = ((1 - security / 100) * (level - need + 1)) / level / 240;
+    const growthPerThread = Math.log(Math.min(1.0035, 1 + 0.03 / floor)) * (ns.getServerGrowth(host) / 100);
+    // 把余额养到六成所需的线程，以及每轮偷多少才补得回来
+    const threadsToFill = Math.max(0, Math.log((max * 0.6) / money) / growthPerThread);
+    const steal = Math.min(0.4, 1 - Math.exp(-0.6 * capacity * growthPerThread));
+
+    const raidRate = (money * Math.min(0.5, portion * capacity) * chance(security)) / seconds(security);
+    const farmRate = threadsToFill > 5 * capacity ? 0 : (max * 0.6 * steal * chance(floor)) / (4 * seconds(floor));
+    const raid = raidRate > farmRate;
+    const rate = Math.max(raidRate, farmRate);
+    return { host, floor, max, security, money, portion, growthPerThread, threadsToFill, steal, raid, rate };
+  };
+
   for (let tick = 0; ; tick++) {
     const now = Date.now();
     jobs = jobs.filter((job) => job.end > now);
@@ -51,26 +78,18 @@ export async function main(ns) {
       if (tick > 0) news = `刚拿下 ${host}`;
     }
 
-    // 越有钱、越快打完的目标越好。等级要求超过自己一半的目标太慢，先不碰。
+    const capacity = rooted.reduce((sum, host) => sum + Math.floor(ns.getServerMaxRam(host) / 1.75), 0);
     const targets = rooted
-      .filter((host) => ns.getServerMaxMoney(host) > 0)
-      .map((host) => {
-        const need = ns.getServerRequiredHackingLevel(host);
-        const floor = ns.getServerMinSecurityLevel(host);
-        const max = ns.getServerMaxMoney(host);
-        const seconds = (5 * (2.5 * need * floor + 500)) / (level + 50);
-        const chance = Math.max(0, ((1.75 * level - need) / (1.75 * level)) * ((100 - floor) / 100));
-        return { host, need, floor, max, score: (max * chance) / seconds };
-      })
-      .filter(({ need }) => need <= Math.max(1, level / 2))
-      .sort((a, b) => b.score - a.score);
+      .filter((host) => ns.getServerMaxMoney(host) > 0 && ns.getServerRequiredHackingLevel(host) <= level)
+      .map((host) => evaluate(host, level, capacity))
+      .sort((a, b) => b.rate - a.rate);
 
     // 钱够了就派云服务器采购员，它自己要占 6 GB 左右。
     if (!cloudHost && ns.getServerMoneyAvailable("home") > 5e6) {
       const host = rooted.find((h) => h !== "home" && ns.getServerMaxRam(h) - ns.getServerUsedRam(h) >= 6.5);
       if (host && ns.exec("cloud.js", host, 1, 2e6)) cloudHost = host;
     }
-    const message = ns.readPort(1);
+    const message = ns.port.read(1);
     if (message !== "NULL PORT DATA") news = String(message);
 
     const hosts = rooted
@@ -83,7 +102,7 @@ export async function main(ns) {
     /** 把 threads 个线程摊到各台机器上，返回实际派出的数量。 */
     const launch = (kind, target, threads) => {
       const [file, ram, factor] = workers[kind];
-      const wanted = Math.floor(threads);
+      const wanted = Math.max(0, Math.floor(threads));
       let left = wanted;
       for (const slot of hosts) {
         if (left < 1) break;
@@ -101,30 +120,28 @@ export async function main(ns) {
       jobs.reduce((sum, job) => sum + (job.target === target && job.kind === kind ? job.threads : 0), 0);
 
     let phase = "security";
-    for (const { host, need, floor, max } of targets) {
-      const isMain = host === targets[0].host;
-      const security = ns.getServerSecurityLevel(host);
-      const money = Math.max(1, ns.getServerMoneyAvailable(host));
+    for (const target of targets) {
+      const { host, floor, max, security, money, portion, growthPerThread, steal, raid } = target;
+      const isMain = target === targets[0];
+      if (raid) {
+        const sent = launch("H", host, Math.ceil(0.5 / portion) - flying(host, "H"));
+        launch("W", host, Math.ceil((sent * 0.002) / 0.05));
+        if (isMain) phase = "raid";
+        continue;
+      }
 
       const extra = security - floor + 0.002 * flying(host, "H") + 0.004 * flying(host, "G");
-      const weakenThreads = Math.ceil(extra / 0.05) - flying(host, "W");
-      if (weakenThreads > 0) launch("W", host, weakenThreads);
+      launch("W", host, Math.ceil(extra / 0.05) - flying(host, "W"));
       if (security > floor + 5) continue;
 
-      // 每个线程能偷走的比例，以及已经派出去的线程将要偷走的比例
-      const portion = Math.max(1e-6, (((100 - security) / 100) * (level - need + 1)) / level / 240);
       const stolenSoon = Math.min(0.9, portion * flying(host, "H"));
-      const growthPerThread = Math.log(Math.min(1.0035, 1 + 0.03 / security)) * (ns.getServerGrowth(host) / 100);
-      const growThreads = Math.ceil(Math.log(max / (money * (1 - stolenSoon))) / growthPerThread) - flying(host, "G");
-      if (growThreads > 0) {
-        const sent = launch("G", host, growThreads);
-        if (sent > 0) launch("W", host, Math.ceil((sent * 0.004) / 0.05));
-      }
+      const toGrow = Math.log(max / (money * (1 - stolenSoon))) / growthPerThread;
+      const sent = launch("G", host, Math.ceil(toGrow) - flying(host, "G"));
+      launch("W", host, Math.ceil((sent * 0.004) / 0.05));
       if (isMain) phase = "money";
       if (money < max * 0.6) continue;
 
-      const hackThreads = Math.max(1, Math.floor(0.4 / portion)) - flying(host, "H");
-      if (hackThreads > 0) launch("H", host, hackThreads);
+      launch("H", host, Math.max(1, Math.floor(steal / portion)) - flying(host, "H"));
       if (isMain) phase = "steal";
     }
 
@@ -141,31 +158,33 @@ export async function main(ns) {
         "攒 2.5 亿买 SQLInject，所有服务器都能进",
         "继续升级云服务器，准备安装第一批义体",
       ][owned];
+      const dollars = (n) => `$${ns.format.number(n)}`;
       const [doing, why, next] = {
+        raid: [
+          `主攻 ${best.host}：直接抢它的存款`,
+          `它有 ${dollars(best.money)}。想养肥它大约要 ${Math.ceil(
+            best.threadsToFill,
+          )} 个线程，我一共才 ${capacity} 个，先抢现成的更快`,
+          "抢到不划算了就换下一家，赚的钱拿去扩充线程",
+        ],
         security: [
           `主攻 ${best.host}：先压低安全等级`,
-          `安全等级现在是 ${ns.getServerSecurityLevel(best.host).toFixed(1)}，最低能到 ${
-            best.floor
-          }。安全越低，偷钱越快、越容易成功`,
+          `安全等级现在是 ${best.security.toFixed(1)}，最低能到 ${best.floor}。安全越低，偷钱越快、越容易成功`,
           "安全压下来以后，给它补钱",
         ],
         money: [
           `主攻 ${best.host}：把它的钱养肥`,
-          `它有 $${ns.format.number(ns.getServerMoneyAvailable(best.host))}，上限 $${ns.format.number(
-            best.max,
-          )}。每次偷的是百分比，养肥再偷才划算`,
+          `它有 ${dollars(best.money)}，上限 ${dollars(best.max)}。每次偷的是百分比，养肥再偷才划算`,
           "养到六成以上就开始偷",
         ],
         steal: [
           `主攻 ${best.host}：边偷边补`,
-          "每轮最多偷四成，同时补钱、压安全，让它一直保持在高位",
+          `每轮偷走约 ${Math.max(1, Math.round(best.steal * 100))}%，同时补钱、压安全，让它一直保持在高位`,
           "有空闲线程就顺手打第二、第三个目标",
         ],
       }[phase];
-      const threads = jobs.reduce((sum, job) => sum + job.threads, 0);
-      const status = `控制 ${rooted.length}/${all.length} 台服务器，${threads} 个线程在跑，现金 $${ns.format.number(
-        cash,
-      )}`;
+      const busy = jobs.reduce((sum, job) => sum + job.threads, 0);
+      const status = `控制 ${rooted.length}/${all.length} 台服务器，${busy} 个线程在跑，现金 ${dollars(cash)}`;
       const entry = { goal, doing, why: `${why}。${status}`, next: news ? `${next}（${news}）` : next };
       ns.write("commentary-auto.txt", JSON.stringify(entry), "w");
     }

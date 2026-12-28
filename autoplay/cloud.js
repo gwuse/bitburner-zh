@@ -14,13 +14,13 @@ export async function main(ns) {
       while (ram * 2 <= ns.cloud.getRamLimit() && ns.cloud.getServerCost(ram * 2) <= money) ram *= 2;
       if (ns.cloud.getServerCost(ram) <= money) {
         const name = ns.cloud.purchaseServer(`claude-${names.length}`, ram);
-        if (name) ns.writePort(1, `买下云服务器 ${name}，${ns.format.ram(ram)}`);
+        if (name) ns.port.write(1, `买下云服务器 ${name}，${ns.format.ram(ram)}`);
       }
     } else {
       const smallest = names.sort((a, b) => ns.getServerMaxRam(a) - ns.getServerMaxRam(b))[0];
       const ram = ns.getServerMaxRam(smallest) * 2;
       if (ram <= ns.cloud.getRamLimit() && ns.cloud.getServerUpgradeCost(smallest, ram) <= money) {
-        if (ns.cloud.upgradeServer(smallest, ram)) ns.writePort(1, `把 ${smallest} 升级到 ${ns.format.ram(ram)}`);
+        if (ns.cloud.upgradeServer(smallest, ram)) ns.port.write(1, `把 ${smallest} 升级到 ${ns.format.ram(ram)}`);
       }
     }
     await ns.sleep(5000);

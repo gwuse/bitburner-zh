@@ -2,6 +2,9 @@
   "exact": {
     "Hack": "黑客",
     "MAX": "已满级",
+    "This is no longer supported usage and will be removed in a later version.": "这种用法已不再支持，以后的版本会移除。",
+    "This message can also appear for object properties when the object's values are iterated.": "遍历对象的值时，对象属性也可能触发这条消息。",
+    "This message will only be shown once per game session for each deprecated item accessed.": "每次开游戏，每个弃用项只提示一次。",
     "mkdir Does nothing. Read its help text for more information.": "mkdir 没有任何作用，详见它的帮助文本。",
     "disabled": "已关闭",
     "Enable": "开启",
@@ -205,5 +208,8 @@
     " exp)": " 经验)"
   },
   "names": {},
-  "patterns": []
+  "patterns": [
+    ["^Accessed deprecated function or property: (.+)$", "", "使用了已弃用的函数或属性：$1"],
+    ["^Unlocked Achievement: \"(.+)\"$", "", "解锁成就：“$1”"]
+  ]
 }
