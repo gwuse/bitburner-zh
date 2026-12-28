@@ -112,8 +112,8 @@ export async function main(ns) {
       if (security > floor + 5) continue;
 
       // 每个线程能偷走的比例，以及已经派出去的线程将要偷走的比例
-      const share = Math.max(1e-6, (((100 - security) / 100) * (level - need + 1)) / level / 240);
-      const stolenSoon = Math.min(0.9, share * flying(host, "H"));
+      const portion = Math.max(1e-6, (((100 - security) / 100) * (level - need + 1)) / level / 240);
+      const stolenSoon = Math.min(0.9, portion * flying(host, "H"));
       const growthPerThread = Math.log(Math.min(1.0035, 1 + 0.03 / security)) * (ns.getServerGrowth(host) / 100);
       const growThreads = Math.ceil(Math.log(max / (money * (1 - stolenSoon))) / growthPerThread) - flying(host, "G");
       if (growThreads > 0) {
@@ -123,7 +123,7 @@ export async function main(ns) {
       if (isMain) phase = "money";
       if (money < max * 0.6) continue;
 
-      const hackThreads = Math.max(1, Math.floor(0.4 / share)) - flying(host, "H");
+      const hackThreads = Math.max(1, Math.floor(0.4 / portion)) - flying(host, "H");
       if (hackThreads > 0) launch("H", host, hackThreads);
       if (isMain) phase = "steal";
     }
