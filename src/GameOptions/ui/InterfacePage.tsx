@@ -4,6 +4,9 @@ import { Settings } from "../../Settings/Settings";
 import { OptionSwitch } from "../../ui/React/OptionSwitch";
 import { GameOptionsPage } from "./GameOptionsPage";
 import { formatTime } from "../../utils/helpers/formatTime";
+// Bitburner 中文版：语言开关和解说面板开关
+import { isChineseEnabled, setChineseEnabled } from "../../Localization/Localization";
+import { isCommentaryEnabled, setCommentaryEnabled } from "../../Commentary/CommentaryPanel";
 
 export const InterfacePage = (): React.ReactElement => {
   const [timestampFormat, setTimestampFormat] = useState(Settings.TimestampsFormat);
@@ -14,6 +17,18 @@ export const InterfacePage = (): React.ReactElement => {
   }
   return (
     <GameOptionsPage title="Interface">
+      <OptionSwitch
+        checked={isChineseEnabled()}
+        onChange={setChineseEnabled}
+        text="中文界面 (Chinese interface)"
+        tooltip={<>关闭后立刻恢复英文原文。Turn this off to switch the game back to English.</>}
+      />
+      <OptionSwitch
+        checked={isCommentaryEnabled()}
+        onChange={setCommentaryEnabled}
+        text="显示解说面板"
+        tooltip={<>脚本把解说写进 home 上的 commentary-auto.txt 或 commentary-manual.txt 时，在右下角显示。</>}
+      />
       <OptionSwitch
         checked={Settings.DisableASCIIArt}
         onChange={(newValue) => (Settings.DisableASCIIArt = newValue)}

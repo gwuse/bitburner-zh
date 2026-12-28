@@ -33,3 +33,6 @@ dist/*.worker.*
 *.bundle.*
 index.html
 tsdoc-metadata.json
+
+# Bitburner 中文版：部署临时目录
+.pages

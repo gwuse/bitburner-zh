@@ -10,8 +10,11 @@ import { initElectron } from "./Electron";
 import { newRemoteFileApiConnection } from "./RemoteFileAPI/RemoteFileAPI";
 
 import "./css/font.css";
+// Bitburner 中文版：汉化引擎
+import { initLocalization } from "./Localization/Localization";
 
 initElectron();
+initLocalization();
 globalThis.React = React;
 globalThis.ReactDOM = ReactDOM;
 ReactDOM.render(

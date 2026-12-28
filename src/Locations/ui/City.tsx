@@ -11,6 +11,8 @@ import { LocationName, LocationType } from "@enums";
 import { Locations } from "../Locations";
 import { Location } from "../Location";
 import { Settings } from "../../Settings/Settings";
+// Bitburner 中文版：地图上的中文地名
+import { getChineseCityLabel } from "../../Localization/cityMap";
 
 import { Player } from "@player";
 import { Page, Router } from "../../ui/Router";
@@ -63,6 +65,24 @@ function LocationLetter(location: Location, className: string): React.ReactEleme
   );
 }
 
+/**
+ * Replaces "[iron gym]" with a Chinese label. The label keeps the width of the English text, so that the rest of the ASCII
+ * art stays where it is.
+ */
+function withChineseLabels(text: string): (string | React.ReactElement)[] {
+  return text.split(/(\[[^\]]+\])/).map((part, i, parts) => {
+    const label = part.startsWith("[") ? getChineseCityLabel(part.slice(1, -1)) : undefined;
+    if (label === undefined) return part;
+    // A label right before a location letter belongs to that letter.
+    const textAlign = i === parts.length - 2 && parts[i + 1] === " " ? "right" : "left";
+    return (
+      <span key={part} style={{ display: "inline-block", width: `${part.length}ch`, textAlign }}>
+        [{label}]
+      </span>
+    );
+  });
+}
+
 function ASCIICity(props: IProps): React.ReactElement {
   const locationLettersRegex = /[A-Z]/g;
   const letterMap: Record<string, number> = {
@@ -103,18 +123,18 @@ function ASCIICity(props: IProps): React.ReactElement {
       matches.push(match);
     }
     if (matches.length === 0) {
-      elems.push(s);
+      elems.push(...withChineseLabels(s));
       return elems;
     }
 
     for (let i = 0; i < matches.length; i++) {
       const startI = i === 0 ? 0 : matches[i - 1].index + 1;
       const endI = matches[i].index;
-      elems.push(s.slice(startI, endI));
+      elems.push(...withChineseLabels(s.slice(startI, endI)));
       const locationI = letterMap[s[matches[i].index]];
       elems.push(LocationLetter(Locations[props.city.locations[locationI]], classes.location));
     }
-    elems.push(s.slice(matches[matches.length - 1].index + 1));
+    elems.push(...withChineseLabels(s.slice(matches[matches.length - 1].index + 1)));
     return elems;
   };
 

@@ -51,6 +51,8 @@ import { BitverseRoot } from "../BitNode/ui/BitverseRoot";
 import { StaneksGiftRoot } from "../CotMG/ui/StaneksGiftRoot";
 import { staneksGift } from "../CotMG/Helper";
 import { CharacterOverview } from "./React/CharacterOverview";
+// Bitburner 中文版：解说面板
+import { CommentaryPanel } from "../Commentary/CommentaryPanel";
 import { BladeburnerCinematic } from "../Bladeburner/ui/BladeburnerCinematic";
 import { Unclickable } from "../Exploits/Unclickable";
 import { Snackbar, SnackbarProvider } from "./React/Snackbar";
@@ -506,6 +508,7 @@ export function GameRoot(): React.ReactElement {
                 <Box className={classes.root}>{mainPage}</Box>
               )}
               <Unclickable />
+              <CommentaryPanel />
               <LogBoxManager hidden={hidePopups} />
               <AlertManager hidden={hidePopups} />
               <ErrorModal />

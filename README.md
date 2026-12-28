@@ -1,41 +1,62 @@
-# Bitburner
+# Bitburner 中文版
 
-[![Join Discord](https://img.shields.io/discord/415207508303544321)](https://discord.gg/TFc3hKD)
+**[点这里直接在浏览器里玩](https://gwuse.github.io/bitburner-zh/)**，不用安装，存档保存在你自己的浏览器里。
 
-[![Build Status](https://github.com/bitburner-official/bitburner-src/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/bitburner-official/bitburner-src/actions/workflows/ci.yml)
+[Bitburner](https://github.com/bitburner-official/bitburner-src) 是一款赛博朋克题材的编程放置游戏：你用真正的 JavaScript 写脚本，入侵服务器、赚钱、升级自己。这里是它的非官方简体中文版，基于稳定版 3.0.2。
 
-Bitburner is a programming-based [incremental game](https://en.wikipedia.org/wiki/Incremental_game)
-that revolves around hacking and cyberpunk themes.
-The game can be played at https://bitburner-official.github.io/ (release build), https://bitburner-official.github.io/bitburner-src/ (development build), or installed through [Steam](https://store.steampowered.com/app/1812820/Bitburner/).
-The location of the release build may change in the near future.
+英文说明见 [README.en.md](./README.en.md)。
 
-See the [frequently asked questions](./src/Documentation/doc/en/help/faq.md) for more information. To discuss the game or get help, join the [official Discord server](https://discord.gg/TFc3hKD).
+## 汉化了什么
 
-# Documentation
+- 界面、终端输出、教程、帮助文档、剧情消息和城市地图，共一万多条词条。
+- 命令、脚本 API、文件名和服务器名保留英文，方便对照英文攻略。
+- 随时可以换回英文：选项 → 界面 → 中文界面。
+- 没有改动游戏规则和数值。存档格式与原版相同，可以用“导出存档 / 导入存档”在两边来回搬。
 
-There are 2 types of documentation:
+网页版的存档和官方网页版是分开的。清除浏览器数据会删掉存档，请不时导出备份。
 
-- In-game documentation: It can be found in the Documentation tab. This is the best place to get up-to-date information. You can also read the web version at [Documentation](./src/Documentation/doc/en/index.md).
-- NS API documentation: It's generated from the [TypeScript definitions](./src/ScriptEditor/NetscriptDefinitions.d.ts). You can read it at [API Documentation](./markdown/bitburner.md).
+## 看 Claude 自己玩
 
-Anyone is welcome to contribute to the documentation by editing the [source
-files](./src/Documentation/doc/en) and then making a pull request with your contributions.
-For further guidance, please refer to the "As A Documenter" section of
-[CONTRIBUTING](./CONTRIBUTING.md#as-a-documenter).
+`autoplay/` 里是 Claude 写的自动游玩脚本，会边玩边在右下角的解说面板上写出正在做什么、为什么、接下来想做什么。在游戏终端里依次运行：
 
-# Contribution
+```
+wget https://gwuse.github.io/bitburner-zh/autoplay/start.js start.js
+run start.js
+```
 
-There are many ways to contribute to the game. It can be as simple as fixing
-a typo, correcting a bug, or improving the UI. For guidance on doing so,
-please refer to the [CONTRIBUTING](./CONTRIBUTING.md) document.
+你自己的脚本也能用解说面板，不占内存：
 
-You will retain all ownership of the Copyright of any contributions you make,
-and will have the same rights to use or license your contributions. By
-submitting a pull request you agree to grant the project owner(s) perpetual, worldwide,
-non-exclusive, transferable, royalty-free, and irrevocable rights to use,
-publish, and distribute your contributions to the project. A formal
-Contributor's License Agreement will be drawn up in the future.
+```js
+ns.write("commentary-auto.txt", JSON.stringify({ goal: "目标", doing: "正在做", why: "为什么", next: "接下来" }), "w");
+```
 
-If you would like to make significant contributions to the project as a
-collaborator, please reach out in [#suggestions](https://discord.com/channels/415207508303544321/415213435974975508) or [#development](https://discord.com/channels/415207508303544321/459097632896188436) on Discord to
-help coordinate the effort.
+在选项 → 界面里可以关掉它。
+
+## 本地运行
+
+需要 Node.js 24 和 Git。
+
+```
+npm ci
+npm run start:dev
+```
+
+然后打开 http://localhost:8000 。
+
+## 改进翻译
+
+- 修正或补充的词条写进 [`zh-CN.extra.json`](./src/Localization/locales/zh-CN.extra.json)，它会覆盖社区词典里的同名词条。
+- `node tools/localization/find-missing.js` 会列出源码里还没有译文的界面文本。
+- 玩的时候在浏览器控制台运行 `bitburnerZh.missing()`，可以看到刚才显示过但没翻到的文本。
+
+## 相对原版改了哪些文件
+
+- 新增：`src/Localization/`（汉化引擎和词典）、`src/Commentary/`（解说面板）、`autoplay/`、`tools/localization/`、`tools/deploy-pages.sh`、`test/jest/Localization/`
+- 修改：`src/index.tsx`、`src/ui/GameRoot.tsx`、`src/GameOptions/ui/InterfacePage.tsx`、`src/Locations/ui/City.tsx`、`src/Themes/Styles.ts`，改动处都有“Bitburner 中文版”注释；原来的 `README.md` 改名为 `README.en.md`
+
+## 致谢与许可
+
+- 游戏本体：Daniel Y Xie 及 [Bitburner 贡献者](https://github.com/bitburner-official/bitburner-src/graphs/contributors)，[Apache 2.0 + Commons Clause](./license.txt)
+- 大部分译文：[s567901/bitburner-zh-CN](https://github.com/s567901/bitburner-zh-CN)，CC BY-NC 4.0，详见[词典许可](./src/Localization/locales/LICENSE.md)
+
+两份许可都**不允许拿去卖钱**。本项目与 Bitburner 官方无关。
