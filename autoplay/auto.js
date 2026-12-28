@@ -146,6 +146,14 @@ export async function main(ns) {
       launch("W", host, Math.ceil(extra / 0.05) - flying(host, "W"));
       if (security > floor + 5) continue;
 
+      // 只差一小口（不到它余额的三成）就能买下一个破解程序时，不等养肥，先偷够。
+      const price = [0, 0, 5e6, 3e7, 2.5e8][crackers.filter(([file]) => ns.fileExists(file, "home")).length] ?? 0;
+      const gap = price - ns.getServerMoneyAvailable("home");
+      if (isMain && gap > 0 && gap < money * 0.3) {
+        const odds = Math.max(0.1, 1 - ns.getServerRequiredHackingLevel(host) / (1.75 * level));
+        launch("H", host, Math.ceil((1.3 * gap) / (money * portion * odds)) - flying(host, "H"));
+      }
+
       const stolenSoon = Math.min(0.9, portion * flying(host, "H"));
       const toGrow = Math.log(max / (money * (1 - stolenSoon))) / growthPerThread;
       const sent = launch("G", host, Math.ceil(toGrow) - flying(host, "G"));
