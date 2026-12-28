@@ -233,7 +233,20 @@
     "You saved a file on a non-home server!": "你把文件存到了 home 以外的服务器上！",
     "Imported value is larger!": "导入的数值更大！",
     "Imported value is smaller!": "导入的数值更小！",
-    "(Not connected to lab)": "（未连接到迷宫）"
+    "(Not connected to lab)": "（未连接到迷宫）",
+    "Favor:": "好感度：",
+    "Company favor:": "公司好感度：",
+    "Favor to Donate": "捐赠所需好感度",
+    "(+1 favor to all factions)": "（所有派系 +1 好感度）",
+    "reputation converted to favor": "点声望转化为好感度",
+    "Rep converted to favor": "转化为好感度的声望",
+    "Threads:": "线程数：",
+    "Online Time:": "在线时间：",
+    "Offline Time:": "离线时间：",
+    "Total online production:": "在线总收益：",
+    "Online production rate:": "在线收益速度：",
+    "Total offline production:": "离线总收益：",
+    "Offline production rate:": "离线收益速度："
   },
   "fragments": {
     "Auto-saves are ": "自动存档",
@@ -281,12 +294,17 @@
     " the interface. Drastic changes are": "界面。改动过大",
     " in funds and the remaining": " 的资金，其余",
     " memory -": " 记忆 -",
-    " exp)": " 经验)"
+    " exp)": " 经验)",
+    " favor": " 好感度",
+    " favor with ": " 好感度，来自",
+    ". Bonus with ": "。分享以下 RAM 后的加成：",
+    " for": " "
   },
   "names": {},
   "patterns": [
     ["^Accessed deprecated function or property: (.+)$", "", "使用了已弃用的函数或属性：$1"],
     ["^Unlocked Achievement: \"(.+)\"$", "", "解锁成就：“$1”"],
-    ["^-(CyberSec|NiteSec)$", "", "——$1"]
+    ["^-(CyberSec|NiteSec)$", "", "——$1"],
+    ["^\\((\\S+) each\\)$", "", "（每线程 $1）"]
   ]
 }

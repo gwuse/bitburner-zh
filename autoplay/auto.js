@@ -152,7 +152,7 @@ export async function main(ns) {
       const owned = crackers.filter(([file]) => ns.fileExists(file, "home")).length;
       const goal = [
         "攒 70 万，买 TOR 路由器和 BruteSSH，去敲要开 1 个端口的服务器",
-        "攒 150 万买 FTPCrack，再给 CSEC 植入后门，加入网络保安",
+        "攒 150 万买 FTPCrack，去敲要开 2 个端口的服务器",
         "攒 500 万买 relaySMTP，同时扩充 home 内存",
         "攒 3000 万买 HTTPWorm，打更肥的目标",
         "攒 2.5 亿买 SQLInject，所有服务器都能进",
